@@ -465,6 +465,88 @@
    }
   ]
  },
+ "seller_lookups": [
+  {
+   "seller_id": "102963051",
+   "name": "bucks card shoppe",
+   "rating": 4.1,
+   "reviews": 180,
+   "checked": "2026-12-21T01:44:30+00:00",
+   "raw": {
+    "search_information": {
+     "total_results": 119,
+     "location": {
+      "postal_code": "92582",
+      "province_code": "CA",
+      "city": "San Jacinto",
+      "store_id": "5425"
+     }
+    },
+    "seller_results": {
+     "seller_id": "81FA41266CD84E51A97C65A7EF8C22F6",
+     "catalog_seller_id": 102963051,
+     "name": "bucks card shoppe",
+     "business_name": "shannon s muhlenbruch  dba bucks card shoppe",
+     "status": "ACTIVE",
+     "rating": 4.1,
+     "reviews": 180,
+     "reviews_with_text": 68,
+     "pro_seller": false,
+     "address": "110 east ellsworth, DOWS, IA 50071, US",
+     "phone": "(+1) 5158524156",
+     "link": "https://www.walmart.com/seller/102963051"
+    },
+    "pagination": {
+     "current": 1,
+     "next": "https://www.walmart.com/seller/102963051/cp/shopall?page=2",
+     "other_pages": {
+      "2": "https://www.walmart.com/seller/102963051/cp/shopall?page=2",
+      "3": "https://www.walmart.com/seller/102963051/cp/shopall?page=3"
+     }
+    },
+    "serpapi_pagination": {
+     "current": 1,
+     "next_link": "https://serpapi.com/search.json?catalog_seller_id=102963051&engine=walmart_seller&page=2",
+     "next": "https://serpapi.com/search.json?catalog_seller_id=102963051&engine=walmart_seller&page=2",
+     "other_pages": {
+      "2": "https://serpapi.com/search.json?catalog_seller_id=102963051&engine=walmart_seller&page=2",
+      "3": "https://serpapi.com/search.json?catalog_seller_id=102963051&engine=walmart_seller&page=3"
+     }
+    }
+   }
+  },
+  {
+   "seller_id": "103239272",
+   "name": "hsg card game market",
+   "rating": null,
+   "reviews": 0,
+   "checked": "2026-12-21T01:44:30+00:00",
+   "raw": {
+    "search_information": {
+     "total_results": 3,
+     "location": {
+      "postal_code": "47670",
+      "province_code": "IN",
+      "city": "Princeton",
+      "store_id": "1783"
+     }
+    },
+    "seller_results": {
+     "seller_id": "B4F29D3BF2A746F396AF452F8EFE74C0",
+     "catalog_seller_id": 103239272,
+     "name": "hsg card game market",
+     "business_name": "Hotsaucegames com LTD",
+     "status": "ACTIVE",
+     "reviews": 0,
+     "reviews_with_text": 0,
+     "pro_seller": false,
+     "address": "605 Ogden Ave, Downers Grove, IL 60515, US",
+     "phone": "(+1) 6303246365",
+     "link": "https://www.walmart.com/seller/103239272"
+    }
+   }
+  }
+ ],
  "by_store": {
   "Amazon": {
    "listings": 101,
@@ -492,10 +574,11 @@
   }
  },
  "drop_reasons": {
-  "not enough below MSRP": 227,
+  "not enough below MSRP": 224,
   "no MSRP match": 54,
   "not a genuine sealed product": 48,
-  "non-English product": 18
+  "non-English product": 18,
+  "seller/product rating below threshold": 3
  },
  "listings": [
   {
@@ -2085,7 +2168,7 @@
    "title": "Pokemon TCG 30th Celebration Elite Trainer Box ETB",
    "price": 127.99,
    "seller": "bucks card shoppe",
-   "seller_rating": null,
+   "seller_rating": 4.1,
    "product_rating": 3.9,
    "product_reviews": 58,
    "product": "Elite Trainer Box",
@@ -2995,7 +3078,7 @@
    "title": "Pokemon Destined Rivals (Booster Bundle Box)",
    "price": 69.99,
    "seller": "bucks card shoppe",
-   "seller_rating": null,
+   "seller_rating": 4.1,
    "product_rating": 4.8,
    "product_reviews": 29,
    "product": "Booster Bundle (6 packs)",
@@ -3029,7 +3112,7 @@
    "product": "Booster Box (36 packs)",
    "msrp": 161.64,
    "seller_status": "low",
-   "result": "not enough below MSRP",
+   "result": "seller/product rating below threshold",
    "url": "https://www.walmart.com/ip/Pokemon-TCG-Mega-Evolution-Delta-Reign-Booster-Display-Box-36-Packs/21025306402?conditionGroupCode=4&classType=REGULAR"
   },
   {
@@ -3065,13 +3148,13 @@
    "title": "Pokemon TCG: Mega Evolution - Flowing Fists (ME07) Booster Display Box",
    "price": 169.99,
    "seller": "bucks card shoppe",
-   "seller_rating": null,
+   "seller_rating": 4.1,
    "product_rating": 0.0,
    "product_reviews": 0,
    "product": "Booster Box (36 packs)",
    "msrp": 161.64,
    "seller_status": "low",
-   "result": "not enough below MSRP",
+   "result": "seller/product rating below threshold",
    "url": "https://www.walmart.com/ip/Pokemon-TCG-Mega-Evolution-Flowing-Fists-ME07-Booster-Display-Box/21482800007?conditionGroupCode=4&classType=REGULAR"
   },
   {
@@ -3085,7 +3168,7 @@
    "product": "Booster Box (36 packs)",
    "msrp": 161.64,
    "seller_status": "low",
-   "result": "not enough below MSRP",
+   "result": "seller/product rating below threshold",
    "url": "https://www.walmart.com/ip/Perfect-Order-Mega-Evolution-Pokemon-Booster-Box/19376602103?conditionGroupCode=4&classType=REGULAR"
   },
   {
