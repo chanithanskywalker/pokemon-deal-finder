@@ -96,6 +96,7 @@ def parse_walmart(data: dict) -> list[Listing]:
             price=price,
             url=it.get("product_page_url", ""),
             shipping=to_price(it.get("shipping_price")) or 0.0,
+            shipping_unknown=(it.get("free_shipping") is False and not it.get("shipping_price")),
             seller=it.get("seller_name"),
             seller_rating=to_rating(it.get("seller_rating")),
             seller_reviews=to_int(it.get("seller_reviews")),

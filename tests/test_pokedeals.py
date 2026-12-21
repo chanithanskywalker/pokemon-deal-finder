@@ -152,3 +152,10 @@ def test_titles_from_second_scan():
     # Other card games are never matched.
     assert match("Magic: The Gathering Play Booster Box", CAT)[0] is None
     assert match("One Piece TCG Booster Box OP-09", CAT)[0] is None
+
+
+def test_walmart_unknown_shipping():
+    w = parse_walmart({"organic_results": [{"title": "Pokemon ETB", "primary_offer": {"offer_price": 44.0},
+                                            "seller_name": "Walmart.com", "free_shipping": False}]})
+    assert w[0].shipping_unknown
+    assert any("shipping" in f for f in evaluate(w[0], CAT, Criteria()).flags)

@@ -73,6 +73,8 @@ def evaluate(listing: Listing, catalog: list[CatalogEntry], c: Criteria) -> Eval
         ev.excluded_reason = "no MSRP match"
 
     ev.seller_status = seller_status(listing, c)
+    if listing.shipping_unknown:
+        ev.flags.append("shipping not free and not included in price: check the total at checkout")
     if ev.seller_status == "unverified":
         ev.flags.append("seller rating not published; passed on product reviews")
 

@@ -20,6 +20,7 @@ class Listing:
     product_reviews: Optional[int] = None
     in_stock: bool = True
     brand: str = ""
+    shipping_unknown: bool = False   # store says shipping isn't free but not what it costs
 
     @property
     def total(self) -> float:
