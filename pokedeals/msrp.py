@@ -1,6 +1,7 @@
 """Match listing titles to an MSRP catalog."""
 from __future__ import annotations
 
+import html
 import json
 import re
 from dataclasses import dataclass
@@ -18,6 +19,23 @@ SUSPECT_WORDS = [
     "sleeves only", "binder only", "dice", "coin only", "storage box",
 ]
 
+# Non-English products have different pack counts and prices, so English MSRPs don't apply.
+FOREIGN_WORDS = [
+    "japanese", "japan", "jpn", "jp version", "chinese", "simplified", "traditional",
+    "s-chinese", "t-chinese", "korean", "thai", "indonesian", "csv", "cbb", "gem pack",
+]
+# Sets released only in Asia (titles often omit the language).
+ASIA_ONLY_SETS = [
+    "battle partners", "nihil zero", "stellar miracle", "shiny treasure", "crimson haze",
+    "heat wave arena", "mega brave", "mega symphonia", "inferno x", "mega dream",
+    "terastal festival", "night wanderer", "super electric breaker", "paradise dragona",
+    "wild force", "cyber judge", "clay burst", "snow hazard", "ruler of the black flame",
+    "raging surf", "ancient roar", "future flash", "mask of change", "transformation mask",
+    "vstar universe", "vmax climax", "eevee heroes", "blue sky stream", "dark phantasma",
+    "lost abyss", "incandescent arcana", "paradigm trigger", "star birth", "battle region",
+    "time gazer", "space juggler", "fusion arts", "skyscraping perfection",
+]
+
 _NUM_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "ten": 10, "twelve": 12}
 
 
@@ -28,10 +46,12 @@ class CatalogEntry:
     all: list[str]
     any: list[str]
     per_pack: bool = False
+    packs: int = 0
+    none: list[str] = None
 
 
 def normalise(text: str) -> str:
-    text = text.lower().replace("é", "e").replace("’", "'")
+    text = html.unescape(text).lower().replace("é", "e").replace("’", "'")
     return re.sub(r"\s+", " ", text)
 
 
@@ -44,6 +64,8 @@ def load_catalog(path: Optional[Path] = None) -> list[CatalogEntry]:
             all=[normalise(k) for k in p.get("all", [])],
             any=[normalise(k) for k in p.get("any", [])],
             per_pack=bool(p.get("per_pack", False)),
+            packs=int(p.get("packs", 0)),
+            none=[normalise(k) for k in p.get("none", [])],
         )
         for p in data["products"]
     ]
@@ -59,12 +81,19 @@ def suspect_words(title: str) -> list[str]:
     return [w for w in SUSPECT_WORDS if _has(t, w)]
 
 
+def foreign_words(title: str) -> list[str]:
+    t = normalise(title)
+    return [w for w in FOREIGN_WORDS + ASIA_ONLY_SETS if _has(t, w)]
+
+
 def pack_count(title: str) -> int:
     """Number of booster packs named in the title (default 1)."""
     t = normalise(title)
-    m = re.search(r"(\d+)\s*(?:x\s*)?(?:-\s*)?(?:booster\s*)?packs?\b", t)
-    if m:
-        return max(1, int(m.group(1)))
+    # The number must stand alone: "Violet—151 booster packs" names the 151 set, not 151 packs.
+    for m in re.finditer(r"(?<![\w—–-])(\d+)\s*(?:x\s*)?(?:-\s*)?(?:booster\s*)?packs?\b", t):
+        n = int(m.group(1))
+        if 1 <= n <= 40:
+            return n
     m = re.search(r"\b(" + "|".join(_NUM_WORDS) + r")\s+(?:booster\s+)?packs?\b", t)
     if m:
         return _NUM_WORDS[m.group(1)]
@@ -100,9 +129,16 @@ def match(title: str, catalog: list[CatalogEntry]) -> tuple[Optional[CatalogEntr
             continue
         if entry.any and not any(_has(t, k) for k in entry.any):
             continue
+        if entry.none and any(_has(t, k) for k in entry.none):
+            continue
         if entry.per_pack:
             n = pack_count(title)
             return entry, n, round(entry.msrp * n, 2)
+        if entry.packs:
+            packs = pack_count(title)
+            if packs > 1 and packs != entry.packs:
+                # e.g. an 18-pack half box: price it per pack.
+                return entry, 1, round(entry.msrp / entry.packs * packs, 2)
         n = quantity(title)
         return entry, n, round(entry.msrp * n, 2)
     return None, 1, None

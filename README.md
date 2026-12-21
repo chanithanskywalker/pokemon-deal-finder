@@ -50,7 +50,7 @@ You can also skip the API and use `--csv listings.csv` with listings you collect
 
 **Seller trust** (each listing gets one label):
 
-- **Sold by retailer**: Amazon.com, Walmart.com, Target, or Pokémon Center.
+- **Sold by retailer**: Amazon.com, Walmart.com, or Pokémon Center. (Target listings can come from outside sellers, so they are judged on product reviews.)
 - **Top-rated seller**: third-party seller rated ≥ `--min-seller-rating` (4.5/5) with ≥ `--min-seller-reviews` (100) reviews. Percent ratings like 96% are converted to a 5-point scale.
 - **Seller unrated**: the store didn't publish a seller rating, so the listing passed on the product's rating (≥ 4.5) and review count (≥ 50) instead. Add `--strict-sellers` to drop these.
 - Everything else is excluded.

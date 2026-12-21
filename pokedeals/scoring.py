@@ -5,13 +5,15 @@ from dataclasses import dataclass
 from typing import Iterable, Optional
 
 from .models import Evaluated, Listing
-from .msrp import CatalogEntry, match, normalise, suspect_words
+from .msrp import CatalogEntry, foreign_words, match, normalise, suspect_words
 
 # Sellers that are the retailer itself (or the official Pokemon store).
 FIRST_PARTY = {
     "amazon": ["amazon.com", "amazon"],
     "walmart": ["walmart.com", "walmart"],
-    "target": ["target", "target.com"],
+    # Target's site also lists outside sellers (Target Plus), and Google Shopping
+    # shows them all as "Target", so Target listings are never assumed first party.
+    "target": [],
     "temu": [],  # Temu is a marketplace: there is no first-party seller.
 }
 OFFICIAL_SELLERS = ["pokemon center", "the pokemon company"]
@@ -51,6 +53,10 @@ def evaluate(listing: Listing, catalog: list[CatalogEntry], c: Criteria) -> Eval
     if bad:
         ev.flags.append("suspect title: " + ", ".join(bad))
         ev.excluded_reason = "not a genuine sealed product (" + bad[0] + ")"
+
+    foreign = foreign_words(listing.title)
+    if foreign and not ev.excluded_reason:
+        ev.excluded_reason = f"non-English product ({foreign[0]}); English MSRP doesn't apply"
 
     if listing.retailer.lower() == "temu":
         ev.flags.append("Temu: high counterfeit risk for TCG products")

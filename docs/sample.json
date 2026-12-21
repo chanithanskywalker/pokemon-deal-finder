@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-21T01:04:42+00:00",
+ "generated_at": "2026-12-21T01:17:16+00:00",
  "listings_scanned": 11,
  "excluded_count": 6,
  "criteria": {
@@ -67,12 +67,14 @@
    "discount": 0.2002,
    "savings": 2.0,
    "verdict": "Good deal",
-   "seller": "Target",
-   "seller_status": "retailer",
+   "seller": null,
+   "seller_status": "unverified",
    "seller_rating": null,
    "product_rating": 4.6,
    "product_reviews": 410,
-   "flags": []
+   "flags": [
+    "seller rating not published; passed on product reviews"
+   ]
   },
   {
    "retailer": "Amazon",

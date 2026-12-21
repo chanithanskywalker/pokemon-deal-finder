@@ -12,6 +12,7 @@ Set SERPAPI_KEY in the environment. Each retailer x query is one search.
 """
 from __future__ import annotations
 
+import html
 import json
 import os
 import time
@@ -68,7 +69,7 @@ def parse_amazon(data: dict) -> list[Listing]:
             seller = seller.get("name")
         out.append(Listing(
             retailer="Amazon",
-            title=it.get("title", ""),
+            title=html.unescape(it.get("title", "")),
             price=price,
             url=it.get("link_clean") or it.get("link", ""),
             shipping=shipping_from_text(it.get("delivery")),
@@ -90,7 +91,7 @@ def parse_walmart(data: dict) -> list[Listing]:
             continue
         out.append(Listing(
             retailer="Walmart",
-            title=it.get("title", ""),
+            title=html.unescape(it.get("title", "")),
             price=price,
             url=it.get("product_page_url", ""),
             shipping=to_price(it.get("shipping_price")) or 0.0,
@@ -118,12 +119,12 @@ def parse_google_shopping(data: dict, store: str) -> list[Listing]:
             continue
         out.append(Listing(
             retailer=store,
-            title=it.get("title", ""),
+            title=html.unescape(it.get("title", "")),
             price=price,
             url=it.get("product_link") or it.get("link", ""),
             shipping=shipping_from_text(it.get("delivery") or it.get("extensions")),
-            # Google lists Target itself as the merchant; Temu is always a marketplace.
-            seller="Target" if want == "target" else (it.get("seller") or None),
+            # Google names the store, not the seller (Target Plus sellers also show as "Target").
+            seller=it.get("seller") or None,
             seller_rating=to_rating(it.get("store_rating")),
             seller_reviews=to_int(it.get("store_reviews")),
             product_rating=to_rating(it.get("rating")),

@@ -87,7 +87,7 @@ def test_parsers():
         {"title": "Pokemon ETB", "source": "eBay", "extracted_price": 30},
     ]}
     t = parse_google_shopping(gs, "Target")
-    assert len(t) == 1 and t[0].seller == "Target"
+    assert len(t) == 1 and t[0].seller is None
     tm = parse_google_shopping(gs, "Temu")
     assert tm[0].price == 12.0 and tm[0].shipping == 2.99
 
@@ -114,3 +114,18 @@ def test_csv(tmp_path):
         w.writerow(["Target", "Pokemon Booster Bundle", "$21.99", "Target", ""])
     rows = load_csv(f)
     assert rows[0].price == 21.99 and rows[0].seller_rating is None
+
+
+def test_real_scan_mistakes():
+    # Set name "151" is not a pack count, and a poster collection is not a booster pack.
+    poster = "Pokemon Trading Card Games Scarlet &amp; Violet 3.5 151 Poster Collection Box - 3 Pokemon TCG: Scarlet &amp; Violet—151 booster packs"
+    assert match(poster, CAT)[0] is None
+    # Japanese / Chinese boxes are excluded, even when the title omits the language.
+    for t in ["Pokemon Gem Vol. 4 (Volume 4) CBB4C | Simplified Chinese | Booster Box",
+              "Pokemon Card Game Mega Brave Booster Box (Japanese) - 30 Packs",
+              "Crimson Haze Pokemon Booster Box"]:
+        assert "non-English" in _eval(title=t, product_rating=4.9, product_reviews=999).excluded_reason
+    # An English 18-pack box is priced per pack.
+    assert match("Pokemon Booster Box 18 Packs", CAT)[2] == 80.82
+    # Target is not assumed to be the seller.
+    assert _eval(retailer="Target", product_rating=4.8, product_reviews=300).seller_status == "unverified"
