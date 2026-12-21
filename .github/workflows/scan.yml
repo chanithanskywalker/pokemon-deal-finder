@@ -43,12 +43,12 @@ jobs:
             -q "pokemon elite trainer box" \
             -q "pokemon booster bundle" \
             -q "pokemon booster box" \
-            --out-json docs/deals.json --show-excluded
+            --out-json docs/deals.json --out-log docs/scan-log.json --show-excluded
 
       - name: Save results
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add docs/deals.json
+          git add docs/deals.json docs/scan-log.json
           git commit -m "Update deals" || echo "No changes"
           git push

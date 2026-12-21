@@ -17,6 +17,12 @@ SUSPECT_WORDS = [
     "mystery", "random", "bulk lot", "card lot", "lot of cards",
     "empty box", "box only", "no packs", "opened", "code card", "online code",
     "sleeves only", "binder only", "dice", "coin only", "storage box",
+    # Accessories whose titles name the product they hold or imitate.
+    "acrylic", "protector", "protectors", "protective case", "display case", "case for",
+    "magnetic", "sleeves", "card sleeves", "dividers", "playmat", "play mat", "deck box",
+    "toploader", "toploaders", "top loader", "binder", "storage", "organizer", "holder",
+    "stand", "wrapper", "wrappers", "empty", "compatible", "fits", "style", "inspired",
+    "sticker", "stickers", "poster", "keychain", "plush", "figure", "puzzle",
 ]
 
 # Non-English products have different pack counts and prices, so English MSRPs don't apply.
@@ -140,5 +146,7 @@ def match(title: str, catalog: list[CatalogEntry]) -> tuple[Optional[CatalogEntr
                 # e.g. an 18-pack half box: price it per pack.
                 return entry, 1, round(entry.msrp / entry.packs * packs, 2)
         n = quantity(title)
+        if entry.packs and n == entry.packs:
+            n = 1  # "Booster Bundle (6 Count)" counts the packs inside, not 6 bundles
         return entry, n, round(entry.msrp * n, 2)
     return None, 1, None

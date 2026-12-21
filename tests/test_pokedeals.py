@@ -56,7 +56,7 @@ def test_deal_math_and_filters():
     assert _eval(seller="Walmart.com", price=60).excluded_reason == "not enough below MSRP"
     assert "repack" in _eval(seller="Walmart.com", title="Pokemon Repack Booster Box").excluded_reason
     temu = _eval(retailer="Temu", price=10, product_rating=4.9, product_reviews=999)
-    assert any("counterfeit" in f for f in temu.flags) and any("50%" in f for f in temu.flags)
+    assert any("counterfeit" in f for f in temu.flags) and "too good" in temu.excluded_reason
 
 
 def test_rank_orders_by_discount():
@@ -129,3 +129,13 @@ def test_real_scan_mistakes():
     assert match("Pokemon Booster Box 18 Packs", CAT)[2] == 80.82
     # Target is not assumed to be the seller.
     assert _eval(retailer="Target", product_rating=4.8, product_reviews=300).seller_status == "unverified"
+
+
+def test_accessories_and_counts():
+    for t in ["Acrylic Case for Pokemon Elite Trainer Box ETB Protector Magnetic Lid",
+              "Pokemon ETB Card Sleeves 65 Count", "Pokemon Elite Trainer Box Card Dividers",
+              "Pokemon Booster Box Display Case Acrylic UV", "Pokemon Empty ETB Box with Dividers",
+              "Pokemon Booster Pack Wrappers Art Lot", "Pokemon Playmat Elite Trainer Box Style"]:
+        assert _eval(title=t, price=5).excluded_reason, t
+    assert match("Pokemon TCG Booster Bundle (6 Count)", CAT)[2] == 26.94
+    assert match("Pokemon Booster Bundle Pack of 6", CAT)[2] == 26.94

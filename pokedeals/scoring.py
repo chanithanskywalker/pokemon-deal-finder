@@ -27,6 +27,7 @@ class Criteria:
     min_product_reviews: int = 50
     strict_sellers: bool = False       # drop listings whose seller can't be rated
     min_discount: float = 0.0          # 0.10 == at least 10% below MSRP
+    max_discount: float = 0.5          # deeper "discounts" are treated as not genuine
     max_price: Optional[float] = None
 
 
@@ -65,9 +66,9 @@ def evaluate(listing: Listing, catalog: list[CatalogEntry], c: Criteria) -> Eval
     if entry:
         ev.product, ev.quantity, ev.msrp = entry.name, qty, msrp
         ev.discount = round(1 - listing.total / msrp, 4) if msrp else None
-        # Prices far below MSRP are a classic sign of fakes or bait listings.
-        if ev.discount is not None and ev.discount > 0.5:
-            ev.flags.append("over 50% below MSRP: check it is genuine")
+        # Prices far below MSRP are almost always an accessory, a fake, or a misread title.
+        if ev.discount is not None and ev.discount > c.max_discount and not ev.excluded_reason:
+            ev.excluded_reason = f"over {c.max_discount:.0%} below MSRP: too good to be genuine"
     elif not ev.excluded_reason:
         ev.excluded_reason = "no MSRP match"
 

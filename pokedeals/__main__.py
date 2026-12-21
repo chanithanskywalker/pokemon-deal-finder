@@ -43,16 +43,18 @@ def build_parser() -> argparse.ArgumentParser:
     o.add_argument("--html", type=Path, help="write an HTML report")
     o.add_argument("--out-csv", type=Path, help="write deals to CSV")
     o.add_argument("--out-json", type=Path, help="write deals to JSON (used by the web app)")
+    o.add_argument("--out-log", type=Path, help="write every listing and why it was kept or dropped (JSON)")
     o.add_argument("--show-excluded", action="store_true", help="list excluded listings and why")
     return p
 
 
-def gather(args) -> list[Listing]:
+def gather(args, log: dict) -> list[Listing]:
     if args.demo:
         return demo_listings()
     if args.csv:
         return load_csv(args.csv)
     source = SerpApiSource()
+    log["searches"] = []
     queries = args.query or DEFAULT_QUERIES
     retailers = [r.strip().lower() for r in args.retailers.split(",") if r.strip()]
     listings: list[Listing] = []
@@ -61,9 +63,14 @@ def gather(args) -> list[Listing]:
             try:
                 found = source.search(r, q)
                 print(f"  {r:<8} {q!r}: {len(found)} listings", file=sys.stderr)
+                log["searches"].append({"store": r, "query": q, "listings": len(found)})
                 listings.extend(found)
             except Exception as e:  # keep going if one retailer fails
                 print(f"  {r:<8} {q!r}: failed ({e})", file=sys.stderr)
+                log["searches"].append({"store": r, "query": q, "error": str(e)[:300]})
+    log["fields_seen"] = {k: sorted(v) for k, v in source.fields_seen.items()}
+    if not listings:
+        raise RuntimeError("every search failed or returned nothing; not replacing the last results")
     return listings
 
 
@@ -79,7 +86,8 @@ def main(argv=None) -> int:
         max_price=args.max_price,
     )
     try:
-        listings = dedupe(gather(args))
+        log: dict = {}
+        listings = dedupe(gather(args, log))
     except RuntimeError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
@@ -97,6 +105,24 @@ def main(argv=None) -> int:
             data["sample"] = True
         args.out_json.write_text(json.dumps(data, indent=1), encoding="utf-8")
         print(f"JSON: {args.out_json}")
+    if args.out_log:
+        from collections import Counter
+        everything = deals + excluded
+        log["by_store"] = {
+            store: {"listings": sum(1 for e in everything if e.listing.retailer == store),
+                    "deals": sum(1 for e in deals if e.listing.retailer == store),
+                    "seller_status": dict(Counter(e.seller_status for e in everything if e.listing.retailer == store))}
+            for store in sorted({e.listing.retailer for e in everything})}
+        log["drop_reasons"] = dict(Counter((e.excluded_reason or "").split(" (")[0].split(":")[0] for e in excluded).most_common())
+        log["listings"] = [{
+            "store": e.listing.retailer, "title": e.listing.title, "price": e.listing.total,
+            "seller": e.listing.seller, "seller_rating": e.listing.seller_rating,
+            "product_rating": e.listing.product_rating, "product_reviews": e.listing.product_reviews,
+            "product": e.product, "msrp": e.msrp, "seller_status": e.seller_status,
+            "result": e.excluded_reason or "DEAL", "url": e.listing.url,
+        } for e in everything]
+        args.out_log.write_text(json.dumps(log, indent=1), encoding="utf-8")
+        print(f"Log: {args.out_log}")
     if args.out_csv:
         write_csv(args.out_csv, deals)
         print(f"CSV: {args.out_csv}")

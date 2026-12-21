@@ -137,6 +137,15 @@ class SerpApiSource:
     def __init__(self, api_key: Optional[str] = None, fetch: Optional[Fetcher] = None):
         self.api_key = api_key or os.environ.get("SERPAPI_KEY", "")
         self.fetch = fetch or _http_fetch
+        self.fields_seen: dict[str, set] = {}   # result fields each store returned, for auditing
+
+    def _get(self, retailer: str, params: dict) -> dict:
+        data = self.fetch(params)
+        seen = self.fields_seen.setdefault(retailer, set())
+        for key in ("organic_results", "shopping_results", "inline_shopping_results"):
+            for item in data.get(key) or []:
+                seen.update(item.keys())
+        return data
         if not self.api_key and fetch is None:
             raise RuntimeError("Set SERPAPI_KEY (get one at serpapi.com) or use --demo / --csv.")
 
@@ -144,12 +153,12 @@ class SerpApiSource:
         base: dict[str, Any] = {"api_key": self.api_key}
         r = retailer.lower()
         if r == "amazon":
-            return parse_amazon(self.fetch({**base, "engine": "amazon", "k": query, "amazon_domain": "amazon.com"}))
+            return parse_amazon(self._get("amazon", {**base, "engine": "amazon", "k": query, "amazon_domain": "amazon.com"}))
         if r == "walmart":
-            return parse_walmart(self.fetch({**base, "engine": "walmart", "query": query}))
+            return parse_walmart(self._get("walmart", {**base, "engine": "walmart", "query": query}))
         if r in ("target", "temu"):
             store = "Target" if r == "target" else "Temu"
-            data = self.fetch({**base, "engine": "google_shopping", "q": f"{query} {store}",
+            data = self._get(r, {**base, "engine": "google_shopping", "q": f"{query} {store}",
                                "gl": "us", "hl": "en", "num": 60})
             return parse_google_shopping(data, store)
         raise ValueError(f"unknown retailer {retailer!r}; choose from {RETAILERS}")

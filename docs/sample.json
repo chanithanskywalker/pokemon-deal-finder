@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-21T01:17:16+00:00",
+ "generated_at": "2026-12-21T01:21:36+00:00",
  "listings_scanned": 11,
  "excluded_count": 6,
  "criteria": {
@@ -9,6 +9,7 @@
   "min_product_reviews": 50,
   "strict_sellers": false,
   "min_discount": 0.0,
+  "max_discount": 0.5,
   "max_price": null
  },
  "deals": [

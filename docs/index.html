@@ -87,10 +87,10 @@ details p{margin-top:8px}
 const REPO = "chanithanskywalker/pokemon-deal-finder";
 const STORES = ["All","Amazon","Walmart","Target","Temu"];
 const OFFS = [["Any",-1],["10%+",.10],["20%+",.20],["30%+",.30]];
-const SELLERS = [["Any","any"],["Trusted only","trusted"]];
+const SELLERS = [["Trusted only","trusted"],["Include unrated","any"]];
 const SORTS = [["Best deal","deal"],["Lowest price","price"],["Biggest $ saved","save"]];
-const state = Object.assign({store:"All",off:-1,seller:"any",sort:"deal"},
-  JSON.parse(localStorage.getItem("cd-filters")||"{}"));
+const state = Object.assign({store:"All",off:-1,seller:"trusted",sort:"deal"},
+  JSON.parse(localStorage.getItem("cd-filters-v2")||"{}"));
 let data = null;
 
 const $ = id => document.getElementById(id);
@@ -106,7 +106,7 @@ function chips(el, items, key){
     const b = document.createElement("button");
     b.className = "chip" + (state[key]===val ? " on" : "");
     b.textContent = label;
-    b.onclick = () => { state[key]=val; localStorage.setItem("cd-filters",JSON.stringify(state)); render(); };
+    b.onclick = () => { state[key]=val; localStorage.setItem("cd-filters-v2",JSON.stringify(state)); render(); };
     box.appendChild(b);
   }
 }

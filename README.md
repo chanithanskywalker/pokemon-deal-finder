@@ -6,7 +6,7 @@ No third-party packages are needed: Python 3.10+ only.
 
 ## Phone app
 
-`docs/` is a small web app you can add to your phone's home screen. GitHub runs the scanner every 5 days (`.github/workflows/scan.yml`), saves the results to `docs/deals.json`, and the app shows them with store, discount and seller filters. Until the first scan it shows made-up sample data.
+`docs/` is a small web app you can add to your phone's home screen. GitHub runs the scanner every 5 days (`.github/workflows/scan.yml`), saves the results to `docs/deals.json`, and the app shows them with store, discount and seller filters. Until the first scan it shows made-up sample data. The app shows only trusted sellers (sold by the store, or a rated seller) unless you tap **Include unrated**. Each scan also saves `docs/scan-log.json`, listing every result and why it was kept or dropped.
 
 Setup (one time):
 1. **Settings → Secrets and variables → Actions → New repository secret**: name `SERPAPI_KEY`, value your key from serpapi.com.
@@ -69,7 +69,8 @@ By default anything at or below MSRP is shown; use `--min-discount 15` to requir
 
 - Titles with words like *repack, mystery, proxy, custom, gold metal, code card, empty box* are excluded: they aren't genuine sealed product.
 - Used or pre-owned offers are skipped.
-- Anything over 50% below MSRP gets a warning, since prices that low usually mean fakes.
+- Anything over 50% below MSRP is dropped: in testing these were always accessories (cases, sleeves, empty boxes), fakes or misread titles.
+- Accessory titles that name the product they hold ("Acrylic case for Elite Trainer Box") are dropped.
 - Every Temu listing is flagged: counterfeit Pokémon cards are common there.
 
 ## Keep the MSRPs current
