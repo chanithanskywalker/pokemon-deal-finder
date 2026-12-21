@@ -188,8 +188,10 @@ class SerpApiSource:
         """Look up a Walmart marketplace seller's rating (one SerpApi search)."""
         data = self.fetch({"api_key": self.api_key, "engine": "walmart_seller", "catalog_seller_id": seller_id})
         info = parse_walmart_seller(data)
-        # Keep a trimmed copy for the scan log, to check the parsing against real responses.
-        info["raw"] = {k: v for k, v in data.items() if k not in ("search_metadata", "search_parameters", "organic_results")}
+        seller = data.get("seller_results") or {}
+        info["pro_seller"] = bool(seller.get("pro_seller"))
+        # Only rating fields go in the (public) scan log: no business names, addresses or phones.
+        info["raw"] = {k: seller.get(k) for k in ("name", "status", "rating", "reviews", "pro_seller") if k in seller}
         return info
 
     def search(self, retailer: str, query: str) -> list[Listing]:

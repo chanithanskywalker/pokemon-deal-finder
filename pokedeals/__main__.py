@@ -113,6 +113,7 @@ def verify_sellers(listings, catalog, criteria, source, cache_path, limit, log) 
             lookups.append({"seller_id": l.seller_id, "seller": l.seller, "error": str(e)[:200]})
             continue
         cache[l.seller_id] = {"name": l.seller, "rating": info["rating"], "reviews": info["reviews"],
+                              "pro_seller": info.get("pro_seller", False),
                               "checked": now.isoformat(timespec="seconds")}
         lookups.append({"seller_id": l.seller_id, **cache[l.seller_id], "raw": info["raw"]})
 
@@ -121,6 +122,8 @@ def verify_sellers(listings, catalog, criteria, source, cache_path, limit, log) 
         c = fresh(l.seller_id) if l.retailer == "Walmart" and l.seller_id else None
         if c and c.get("rating") is not None:
             l.seller_rating, l.seller_reviews = c["rating"], c.get("reviews")
+        if c and c.get("pro_seller"):
+            l.pro_seller = True
     log["seller_lookups"] = lookups
     print(f"  seller lookups: {len(lookups)} (candidates {len(candidates)})", file=sys.stderr)
     if cache_path:

@@ -20,7 +20,8 @@ class Listing:
     product_reviews: Optional[int] = None
     in_stock: bool = True
     brand: str = ""
-    seller_id: str = ""              # store's seller id, used to look up the seller's rating
+    seller_id: str = ""
+    pro_seller: bool = False         # Walmart "Pro Seller": vetted by Walmart for performance              # store's seller id, used to look up the seller's rating
     shipping_unknown: bool = False   # store says shipping isn't free but not what it costs
 
     @property

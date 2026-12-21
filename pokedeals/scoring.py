@@ -36,6 +36,8 @@ def seller_status(listing: Listing, c: Criteria) -> str:
     retailer = listing.retailer.lower()
     if seller and (seller in FIRST_PARTY.get(retailer, []) or any(s in seller for s in OFFICIAL_SELLERS)):
         return "retailer"
+    if listing.pro_seller:
+        return "rated"
     if listing.seller_rating is not None:
         enough = listing.seller_reviews is None or listing.seller_reviews >= c.min_seller_reviews
         if listing.seller_rating >= c.min_seller_rating and enough:

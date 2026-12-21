@@ -2,7 +2,7 @@ import csv
 
 from pokedeals.models import Listing
 from pokedeals.msrp import load_catalog, match, pack_count, quantity
-from pokedeals.scoring import Criteria, evaluate, rank
+from pokedeals.scoring import Criteria, evaluate, rank, seller_status
 from pokedeals.sources.csvfile import load_csv
 from pokedeals.sources.serpapi import SerpApiSource, parse_amazon, parse_google_shopping, parse_walmart
 from pokedeals.sources.util import to_rating
@@ -190,3 +190,8 @@ def test_walmart_seller_lookup_and_cache(tmp_path):
     again = Listing("Walmart", "Pokemon Booster Box", 168.0, seller="Card Shop", seller_id="42")
     verify_sellers([again], CAT, crit, src, cache, 2, {})
     assert len(calls) == 1 and again.seller_rating == 4.8
+
+
+def test_pro_seller_counts_as_reputable():
+    l = Listing("Walmart", "Pokemon Booster Box", 160.0, seller="Shop", pro_seller=True)
+    assert seller_status(l, Criteria()) == "rated"
