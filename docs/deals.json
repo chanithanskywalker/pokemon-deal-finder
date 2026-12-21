@@ -1,7 +1,7 @@
 {
- "generated_at": "2026-12-21T01:44:40+00:00",
- "listings_scanned": 347,
- "excluded_count": 347,
+ "generated_at": "2026-12-21T22:05:32+00:00",
+ "listings_scanned": 318,
+ "excluded_count": 317,
  "criteria": {
   "min_seller_rating": 4.5,
   "min_seller_reviews": 100,
@@ -12,5 +12,28 @@
   "max_discount": 0.5,
   "max_price": null
  },
- "deals": []
+ "deals": [
+  {
+   "retailer": "Walmart",
+   "title": "Perfect Order Mega Evolution Pokemon Booster Box",
+   "url": "https://www.walmart.com/ip/Perfect-Order-Mega-Evolution-Pokemon-Booster-Box/19376602103?conditionGroupCode=4&classType=REGULAR",
+   "price": 174.95,
+   "shipping": 0.0,
+   "total": 174.95,
+   "product": "Booster Box (36 packs)",
+   "quantity": 1,
+   "msrp": 161.64,
+   "discount": -0.0823,
+   "savings": -13.31,
+   "verdict": "Above MSRP",
+   "seller": "CRE8IT LLC",
+   "seller_status": "rated",
+   "seller_rating": 4.4,
+   "product_rating": 3.8,
+   "product_reviews": 118,
+   "flags": [
+    "shipping not free and not included in price: check the total at checkout"
+   ]
+  }
+ ]
 }
