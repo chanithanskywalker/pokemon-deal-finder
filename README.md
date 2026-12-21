@@ -4,6 +4,15 @@ Searches **Amazon, Walmart, Target and Temu** for sealed Pokémon TCG products, 
 
 No third-party packages are needed: Python 3.10+ only.
 
+## Phone app
+
+`docs/` is a small web app you can add to your phone's home screen. GitHub runs the scanner every 5 days (`.github/workflows/scan.yml`), saves the results to `docs/deals.json`, and the app shows them with store, discount and seller filters. Until the first scan it shows made-up sample data.
+
+Setup (one time):
+1. **Settings → Secrets and variables → Actions → New repository secret**: name `SERPAPI_KEY`, value your key from serpapi.com.
+2. **Settings → Pages**: Source *Deploy from a branch*, branch `main`, folder `/docs`. (Free GitHub accounts need the repository to be public for this. The key stays secret either way.)
+3. **Actions → Scan for deals → Run workflow** to run the first scan now.
+
 ## Quick start
 
 ```bash

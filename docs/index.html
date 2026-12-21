@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Card Deals</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Card Deals">
+<meta name="theme-color" content="#0E0F13">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+:root{
+  --bg:#0E0F13; --panel:#171920; --panel2:#1E212A; --border:#2A2E3A;
+  --text:#ECEEF2; --muted:#8A90A0; --dim:#5A6070;
+  --accent:#F2C230; --red:#E5484D; --green:#3DD68C; --amber:#F5A524;
+  --safe-top:env(safe-area-inset-top,0px); --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--text);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:calc(var(--safe-top) + 14px) 14px calc(var(--safe-bottom) + 24px);max-width:640px;margin:0 auto}
+header{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+header img{width:34px;height:34px;border-radius:9px}
+h1{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--muted);font-size:13px;margin-bottom:12px}
+.banner{background:#2A2210;border:1px solid #5C4710;color:#F5D67A;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.banner b{color:#FFE7A0}
+.filters{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--border);background:var(--panel);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#1A1500}
+.chip-label{flex:none;align-self:center;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;width:72px}
+.card{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:10px}
+.card:active{background:var(--panel2)}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.store{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.prod{font-size:17px;font-weight:700;margin-top:2px}
+.title{font-size:12px;color:var(--muted);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.off{flex:none;text-align:center;border-radius:10px;padding:6px 9px;min-width:64px;background:#10291D;color:var(--green)}
+.off b{display:block;font-size:20px;line-height:1}
+.off span{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.off.even{background:var(--panel2);color:var(--muted)}
+.prices{display:flex;align-items:baseline;gap:8px;margin-top:10px}
+.price{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.msrp{color:var(--dim);text-decoration:line-through;font-size:14px}
+.save{color:var(--green);font-size:13px;font-weight:600;margin-left:auto}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;font-size:12px}
+.tag{border-radius:6px;padding:3px 7px;background:var(--panel2);color:var(--muted)}
+.tag.ok{color:var(--green)} .tag.warn{color:var(--amber)}
+.flag{margin-top:8px;font-size:12px;color:var(--amber)}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+details{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-top:18px;font-size:13px;color:var(--muted)}
+summary{color:var(--text);font-weight:600;cursor:pointer}
+details p{margin-top:8px}
+.btn{display:block;text-align:center;margin-top:14px;padding:12px;border-radius:12px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<header><img src="icon.png" alt=""><h1>Card Deals</h1></header>
+<div class="sub" id="sub">Loading…</div>
+<div id="banner"></div>
+
+<div class="filters">
+  <div class="chips" id="f-store"><span class="chip-label">Store</span></div>
+  <div class="chips" id="f-off"><span class="chip-label">Discount</span></div>
+  <div class="chips" id="f-seller"><span class="chip-label">Seller</span></div>
+  <div class="chips" id="f-sort"><span class="chip-label">Sort</span></div>
+</div>
+
+<div id="list"></div>
+
+<a class="btn" id="scan" target="_blank" rel="noopener">Run a new scan on GitHub ↗</a>
+
+<details>
+  <summary>How this works</summary>
+  <p>Every 5 days GitHub runs the scanner, which searches Amazon, Walmart, Target and Temu for sealed Pokémon TCG products and saves the results here.</p>
+  <p><b>Seller:</b> “Sold by store” means Amazon, Walmart or Target sells it itself. “Top-rated seller” means a third-party seller rated 4.5/5 or higher. “Seller unrated” means the store didn't publish a seller rating, so it passed on its product reviews instead.</p>
+  <p><b>Discount</b> compares price plus shipping to MSRP. Repacks, “mystery” boxes, fakes and used items are removed. Deals more than 50% off, and everything from Temu, get a warning: fakes are common there.</p>
+  <p>Always check the listing before you buy.</p>
+</details>
+
+<script>
+const REPO = "chanithanskywalker/pokemon-deal-finder";
+const STORES = ["All","Amazon","Walmart","Target","Temu"];
+const OFFS = [["Any",-1],["10%+",.10],["20%+",.20],["30%+",.30]];
+const SELLERS = [["Any","any"],["Trusted only","trusted"]];
+const SORTS = [["Best deal","deal"],["Lowest price","price"],["Biggest $ saved","save"]];
+const state = Object.assign({store:"All",off:-1,seller:"any",sort:"deal"},
+  JSON.parse(localStorage.getItem("cd-filters")||"{}"));
+let data = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const safeUrl = u => /^https?:\/\//i.test(u||"") ? u : null;
+const money = n => "$" + Number(n).toFixed(2);
+
+function chips(el, items, key){
+  const box = $(el);
+  box.querySelectorAll(".chip").forEach(c => c.remove());
+  for (const it of items){
+    const [label,val] = Array.isArray(it) ? it : [it,it];
+    const b = document.createElement("button");
+    b.className = "chip" + (state[key]===val ? " on" : "");
+    b.textContent = label;
+    b.onclick = () => { state[key]=val; localStorage.setItem("cd-filters",JSON.stringify(state)); render(); };
+    box.appendChild(b);
+  }
+}
+
+function ago(iso){
+  const m = Math.round((Date.now()-new Date(iso))/60000);
+  if (m < 60) return m + " min ago";
+  const h = Math.round(m/60); if (h < 48) return h + " h ago";
+  return Math.round(h/24) + " days ago";
+}
+
+function card(d){
+  const url = safeUrl(d.url);
+  const tag = url ? "a" : "div";
+  const pct = Math.round((d.discount||0)*100);
+  const sellerLabel = {retailer:["Sold by store","ok"],rated:["Top-rated seller","ok"],unverified:["Seller unrated","warn"]}[d.seller_status] || ["Low rating","warn"];
+  const sellerName = d.seller ? esc(d.seller) + (d.seller_rating ? ` · ${d.seller_rating}/5` : "") : "";
+  const rating = d.product_rating ? `<span class="tag">★ ${d.product_rating} (${(d.product_reviews||0).toLocaleString()})</span>` : "";
+  const qty = d.quantity > 1 ? d.quantity + "× " : "";
+  return `<${tag} class="card" ${url?`href="${esc(url)}" target="_blank" rel="noopener"`:""}>
+    <div class="top">
+      <div><div class="store">${esc(d.retailer)}</div>
+        <div class="prod">${esc(qty + (d.product||""))}</div>
+        <div class="title">${esc(d.title)}</div></div>
+      <div class="off ${pct<3?"even":""}"><b>${pct>0?pct+"%":"MSRP"}</b><span>${pct>0?"off":"price"}</span></div>
+    </div>
+    <div class="prices"><span class="price">${money(d.total)}</span>
+      ${d.msrp>d.total?`<span class="msrp">${money(d.msrp)}</span>`:""}
+      ${d.savings>0?`<span class="save">Save ${money(d.savings)}</span>`:""}</div>
+    <div class="meta"><span class="tag ${sellerLabel[1]}">${sellerLabel[0]}</span>
+      ${sellerName?`<span class="tag">${sellerName}</span>`:""}${rating}
+      ${d.shipping>0?`<span class="tag">incl. ${money(d.shipping)} shipping</span>`:""}</div>
+    ${(d.flags||[]).map(f=>`<div class="flag">⚠ ${esc(f)}</div>`).join("")}
+  </${tag}>`;
+}
+
+function render(){
+  chips("f-store", STORES, "store");
+  chips("f-off", OFFS, "off");
+  chips("f-seller", SELLERS, "seller");
+  chips("f-sort", SORTS, "sort");
+  if (!data) return;
+  let deals = data.deals.filter(d =>
+    (state.store==="All" || d.retailer===state.store) &&
+    (d.discount??0) >= state.off &&
+    (state.seller==="any" || d.seller_status==="retailer" || d.seller_status==="rated"));
+  const by = {deal:(a,b)=>(b.discount||0)-(a.discount||0), price:(a,b)=>a.total-b.total, save:(a,b)=>(b.savings||0)-(a.savings||0)};
+  deals.sort(by[state.sort]);
+  $("list").innerHTML = deals.length ? deals.map(card).join("")
+    : `<div class="empty">No deals match these filters${data.deals.length?". Try loosening them.":" in the last scan."}</div>`;
+}
+
+async function load(){
+  $("scan").href = `https://github.com/${REPO}/actions/workflows/scan.yml`;
+  try {
+    const r = await fetch("deals.json?t=" + Date.now(), {cache:"no-store"});
+    if (!r.ok) throw 0;
+    data = await r.json();
+  } catch {
+    data = await (await fetch("sample.json", {cache:"no-store"})).json();
+  }
+  $("sub").textContent = `${data.deals.length} deals from ${data.listings_scanned} listings · updated ${ago(data.generated_at)}`;
+  $("banner").innerHTML = data.sample
+    ? `<div class="banner"><b>Sample data.</b> These listings are made up to show how the app works. Real deals appear here after the first scan runs.</div>` : "";
+  render();
+}
+
+render(); load();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>

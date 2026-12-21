@@ -109,3 +109,29 @@ th,td{{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;
 <p class="muted">Price includes shipping where the store reported it. “Seller unrated” means the store didn't publish a seller rating, so the listing passed on its product rating and review count instead. MSRPs come from msrp.json and should be checked.</p>
 <details><summary class="muted">Excluded listings ({len(excluded)})</summary><ul>{ex_rows}</ul></details>
 </main></body></html>""", encoding="utf-8")
+
+
+def to_dict(deals: list[Evaluated], excluded: list[Evaluated], scanned: int, criteria=None) -> dict:
+    """JSON-ready summary, used by the web app in docs/."""
+    from dataclasses import asdict
+    from datetime import timezone
+
+    def one(e: Evaluated) -> dict:
+        l = e.listing
+        return {
+            "retailer": l.retailer, "title": l.title, "url": l.url,
+            "price": l.price, "shipping": l.shipping, "total": l.total,
+            "product": e.product, "quantity": e.quantity, "msrp": e.msrp,
+            "discount": e.discount, "savings": e.savings, "verdict": e.verdict,
+            "seller": l.seller, "seller_status": e.seller_status, "seller_rating": l.seller_rating,
+            "product_rating": l.product_rating, "product_reviews": l.product_reviews,
+            "flags": e.flags,
+        }
+
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "listings_scanned": scanned,
+        "excluded_count": len(excluded),
+        "criteria": asdict(criteria) if criteria else None,
+        "deals": [one(e) for e in deals],
+    }

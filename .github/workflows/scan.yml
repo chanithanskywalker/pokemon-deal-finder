@@ -1,0 +1,54 @@
+name: Scan for deals
+
+on:
+  # Every 5 days (1st, 6th, 11th, ... of the month) at 14:17 UTC.
+  # 3 searches x 4 stores = 12 SerpApi searches per run, about 84 a month,
+  # which leaves room for a manual scan on SerpApi's free 100-search plan.
+  schedule:
+    - cron: "17 14 */5 * *"
+  # Adds a "Run workflow" button on the Actions tab.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check for the SerpApi key
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+        run: |
+          if [ -z "$SERPAPI_KEY" ]; then
+            echo "::error::Add your SerpApi key as a repository secret named SERPAPI_KEY (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+
+      - name: Run the scanner
+        env:
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+        run: |
+          python -m pokedeals \
+            -q "pokemon elite trainer box" \
+            -q "pokemon booster bundle" \
+            -q "pokemon booster box" \
+            --out-json docs/deals.json --show-excluded
+
+      - name: Save results
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add docs/deals.json
+          git commit -m "Update deals" || echo "No changes"
+          git push

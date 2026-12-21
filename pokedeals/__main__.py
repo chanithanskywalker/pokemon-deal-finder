@@ -7,7 +7,9 @@ from pathlib import Path
 
 from .models import Listing
 from .msrp import load_catalog
-from .report import terminal, write_csv, write_html
+import json
+
+from .report import terminal, to_dict, write_csv, write_html
 from .scoring import Criteria, dedupe, evaluate, rank
 from .sources import RETAILERS, SerpApiSource, demo_listings, load_csv
 
@@ -40,6 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
     o = p.add_argument_group("output")
     o.add_argument("--html", type=Path, help="write an HTML report")
     o.add_argument("--out-csv", type=Path, help="write deals to CSV")
+    o.add_argument("--out-json", type=Path, help="write deals to JSON (used by the web app)")
     o.add_argument("--show-excluded", action="store_true", help="list excluded listings and why")
     return p
 
@@ -88,6 +91,12 @@ def main(argv=None) -> int:
     if args.html:
         write_html(args.html, deals, excluded, meta)
         print(f"\nHTML report: {args.html}")
+    if args.out_json:
+        data = to_dict(deals, excluded, len(listings), criteria)
+        if args.demo:
+            data["sample"] = True
+        args.out_json.write_text(json.dumps(data, indent=1), encoding="utf-8")
+        print(f"JSON: {args.out_json}")
     if args.out_csv:
         write_csv(args.out_csv, deals)
         print(f"CSV: {args.out_csv}")

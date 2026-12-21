@@ -1,0 +1,13 @@
+{
+  "name": "Card Deals",
+  "short_name": "Card Deals",
+  "description": "Pokémon TCG deals below MSRP from trusted sellers",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0E0F13",
+  "theme_color": "#0E0F13",
+  "orientation": "portrait",
+  "icons": [
+    {"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
