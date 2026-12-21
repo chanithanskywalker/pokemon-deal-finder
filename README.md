@@ -6,7 +6,7 @@ No third-party packages are needed: Python 3.10+ only.
 
 ## Phone app
 
-`docs/` is a small web app you can add to your phone's home screen. GitHub runs the scanner every 5 days (`.github/workflows/scan.yml`), saves the results to `docs/deals.json`, and the app shows them with store, discount and seller filters. Until the first scan it shows made-up sample data. The app shows only trusted sellers (sold by the store, or a rated seller) unless you tap **Include unrated**. Each scan also saves `docs/scan-log.json`, listing every result and why it was kept or dropped.
+`docs/` is a small web app you can add to your phone's home screen. GitHub runs the scanner every 5 days (`.github/workflows/scan.yml`), saves the results to `docs/deals.json`, and the app shows them with store, discount and seller filters. Until the first scan it shows made-up sample data. The scheduled scan includes listings up to 10% over MSRP (`--min-discount -10`), so the app shows the best available prices; tap **Below MSRP** to hide those. For Walmart listings near MSRP it looks up the marketplace seller's rating (`--seller-cache`, at most 2 lookups per scan, each saved for 30 days). The app shows only trusted sellers (sold by the store, or a rated seller) unless you tap **Include unrated**. Each scan also saves `docs/scan-log.json`, listing every result and why it was kept or dropped.
 
 Setup (one time):
 1. **Settings → Secrets and variables → Actions → New repository secret**: name `SERPAPI_KEY`, value your key from serpapi.com.

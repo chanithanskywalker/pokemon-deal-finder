@@ -159,3 +159,34 @@ def test_walmart_unknown_shipping():
                                             "seller_name": "Walmart.com", "free_shipping": False}]})
     assert w[0].shipping_unknown
     assert any("shipping" in f for f in evaluate(w[0], CAT, Criteria()).flags)
+
+
+def test_walmart_seller_lookup_and_cache(tmp_path):
+    from pokedeals.__main__ import verify_sellers
+    from pokedeals.sources.serpapi import parse_walmart_seller
+
+    assert parse_walmart_seller({"seller_info": {"name": "X", "rating": 4.7, "reviews": "1,234"}}) == \
+        {"rating": 4.7, "reviews": 1234}
+    assert parse_walmart_seller({"seller": {"positive_rating": "96%", "review_count": 300}})["rating"] == 4.8
+
+    calls = []
+
+    def fake(params):
+        calls.append(params)
+        return {"seller_info": {"rating": 4.8, "reviews": 900}}
+
+    src = SerpApiSource(api_key="x", fetch=fake)
+    near = Listing("Walmart", "Pokemon Booster Box", 170.0, seller="Card Shop", seller_id="42",
+                   product_rating=4.0, product_reviews=10)
+    far = Listing("Walmart", "Pokemon Booster Box", 400.0, seller="Scalper", seller_id="99")
+    cache = tmp_path / "sellers.json"
+    crit = Criteria(min_discount=-0.10)
+    verify_sellers([near, far], CAT, crit, src, cache, 2, {})
+    assert [c["catalog_seller_id"] for c in calls] == ["42"]       # only the listing near MSRP
+    assert evaluate(near, CAT, crit).seller_status == "rated"
+    assert not evaluate(near, CAT, crit).excluded_reason            # 5% over MSRP, kept
+
+    # A later scan reuses the saved rating without a new search.
+    again = Listing("Walmart", "Pokemon Booster Box", 168.0, seller="Card Shop", seller_id="42")
+    verify_sellers([again], CAT, crit, src, cache, 2, {})
+    assert len(calls) == 1 and again.seller_rating == 4.8

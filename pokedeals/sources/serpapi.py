@@ -98,6 +98,7 @@ def parse_walmart(data: dict) -> list[Listing]:
             shipping=to_price(it.get("shipping_price")) or 0.0,
             shipping_unknown=(it.get("free_shipping") is False and not it.get("shipping_price")),
             seller=it.get("seller_name"),
+            seller_id=str(it.get("catalog_seller_id") or ""),
             seller_rating=to_rating(it.get("seller_rating")),
             seller_reviews=to_int(it.get("seller_reviews")),
             product_rating=to_rating(it.get("rating")),
@@ -135,6 +136,33 @@ def parse_google_shopping(data: dict, store: str) -> list[Listing]:
     return out
 
 
+_RATING_KEYS = ("seller_rating", "average_rating", "overall_rating", "rating", "positive_rating")
+_REVIEW_KEYS = ("seller_reviews", "review_count", "reviews_count", "total_reviews", "ratings_count", "reviews")
+
+
+def _find(obj, keys, depth=0):
+    """First value under any of `keys`, searching nested dicts (seller sections first)."""
+    if depth > 4 or not isinstance(obj, dict):
+        return None
+    for k in keys:
+        if k in obj and not isinstance(obj[k], (dict, list)):
+            return obj[k]
+    nested = sorted((k for k, v in obj.items() if isinstance(v, dict)), key=lambda k: "seller" not in k)
+    for k in nested:
+        found = _find(obj[k], keys, depth + 1)
+        if found is not None:
+            return found
+    return None
+
+
+def parse_walmart_seller(data: dict) -> dict:
+    """Rating (0-5) and review count from a SerpApi walmart_seller response."""
+    return {
+        "rating": to_rating(_find(data, _RATING_KEYS)),
+        "reviews": to_int(_find(data, _REVIEW_KEYS)),
+    }
+
+
 class SerpApiSource:
     def __init__(self, api_key: Optional[str] = None, fetch: Optional[Fetcher] = None):
         self.api_key = api_key or os.environ.get("SERPAPI_KEY", "")
@@ -155,6 +183,14 @@ class SerpApiSource:
         return data
         if not self.api_key and fetch is None:
             raise RuntimeError("Set SERPAPI_KEY (get one at serpapi.com) or use --demo / --csv.")
+
+    def walmart_seller(self, seller_id: str) -> dict:
+        """Look up a Walmart marketplace seller's rating (one SerpApi search)."""
+        data = self.fetch({"api_key": self.api_key, "engine": "walmart_seller", "catalog_seller_id": seller_id})
+        info = parse_walmart_seller(data)
+        # Keep a trimmed copy for the scan log, to check the parsing against real responses.
+        info["raw"] = {k: v for k, v in data.items() if k not in ("search_metadata", "search_parameters", "organic_results")}
+        return info
 
     def search(self, retailer: str, query: str) -> list[Listing]:
         base: dict[str, Any] = {"api_key": self.api_key}

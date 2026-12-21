@@ -17,6 +17,8 @@ def demo_listings() -> list[Listing]:
           seller="Walmart.com", product_rating=4.8, product_reviews=1830),
         L("Walmart", "Pokemon TCG 3 Booster Packs Blister", 11.97, "https://www.walmart.com/ip/EXAMPLE6",
           seller="Walmart.com", product_rating=4.7, product_reviews=920),
+        L("Walmart", "Pokemon TCG: Mega Evolution Booster Box", 169.99, "https://www.walmart.com/ip/EXAMPLE13",
+          seller="Example Card Shop", seller_rating=4.8, seller_reviews=1250, product_rating=4.3, product_reviews=22),
         L("Walmart", "Pokemon Booster Box 36 Packs", 129.99, "https://www.walmart.com/ip/EXAMPLE7",
           seller="QuickFlipCards", seller_rating=3.6, seller_reviews=45),
         L("Target", "Pokemon Trading Card Game: Mini Tin", 7.99, "https://www.target.com/p/EXAMPLE8",

@@ -44,6 +44,9 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.02em}
 .off b{display:block;font-size:20px;line-height:1}
 .off span{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .off.even{background:var(--panel2);color:var(--muted)}
+.off.over{background:#2A2210;color:var(--amber)}
+.msrp-plain{color:var(--dim);font-size:13px}
+.over-note{color:var(--amber);font-size:13px;font-weight:600;margin-left:auto}
 .prices{display:flex;align-items:baseline;gap:8px;margin-top:10px}
 .price{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
 .msrp{color:var(--dim);text-decoration:line-through;font-size:14px}
@@ -79,14 +82,14 @@ details p{margin-top:8px}
   <summary>How this works</summary>
   <p>Every 5 days GitHub runs the scanner, which searches Amazon, Walmart and Target for sealed Pokémon TCG products and saves the results here.</p>
   <p><b>Seller:</b> “Sold by store” means Amazon or Walmart sells it itself. “Top-rated seller” means a third-party seller rated 4.5/5 or higher. “Seller unrated” means the store didn't publish a seller rating, so it passed on its product reviews instead.</p>
-  <p><b>Discount</b> compares price plus shipping to MSRP. Repacks, “mystery” boxes, fakes, used items and Japanese or Chinese products (different sizes and prices) are removed. Deals more than 50% off are dropped: they are almost always accessories or fakes.</p>
+  <p><b>Price</b> compares price plus shipping to MSRP. Listings up to 10% over MSRP are included so you can see the best prices available; tap “Below MSRP” to hide them. Repacks, “mystery” boxes, fakes, used items and Japanese or Chinese products (different sizes and prices) are removed. Deals more than 50% off are dropped: they are almost always accessories or fakes.</p>
   <p>Always check the listing before you buy.</p>
 </details>
 
 <script>
 const REPO = "chanithanskywalker/pokemon-deal-finder";
 const STORES = ["All","Amazon","Walmart","Target"];
-const OFFS = [["Any",-1],["10%+",.10],["20%+",.20],["30%+",.30]];
+const OFFS = [["Up to 10% over",-1],["Below MSRP",0],["10%+ off",.10],["20%+ off",.20]];
 const SELLERS = [["Trusted only","trusted"],["Include unrated","any"]];
 const SORTS = [["Best deal","deal"],["Lowest price","price"],["Biggest $ saved","save"]];
 const state = Object.assign({store:"All",off:-1,seller:"trusted",sort:"deal"},
@@ -131,11 +134,13 @@ function card(d){
       <div><div class="store">${esc(d.retailer)}</div>
         <div class="prod">${esc(qty + (d.product||""))}</div>
         <div class="title">${esc(d.title)}</div></div>
-      <div class="off ${pct<3?"even":""}"><b>${pct>0?pct+"%":"MSRP"}</b><span>${pct>0?"off":"price"}</span></div>
+      ${pct>=3 ? `<div class="off"><b>${pct}%</b><span>off</span></div>`
+        : pct>-3 ? `<div class="off even"><b>MSRP</b><span>price</span></div>`
+        : `<div class="off over"><b>+${-pct}%</b><span>over</span></div>`}
     </div>
     <div class="prices"><span class="price">${money(d.total)}</span>
-      ${d.msrp>d.total?`<span class="msrp">${money(d.msrp)}</span>`:""}
-      ${d.savings>0?`<span class="save">Save ${money(d.savings)}</span>`:""}</div>
+      ${d.msrp>d.total?`<span class="msrp">${money(d.msrp)}</span>`:`<span class="msrp-plain">MSRP ${money(d.msrp)}</span>`}
+      ${d.savings>0?`<span class="save">Save ${money(d.savings)}</span>`:d.savings<0?`<span class="over-note">${money(-d.savings)} over</span>`:""}</div>
     <div class="meta"><span class="tag ${sellerLabel[1]}">${sellerLabel[0]}</span>
       ${sellerName?`<span class="tag">${sellerName}</span>`:""}${rating}
       ${d.shipping>0?`<span class="tag">incl. ${money(d.shipping)} shipping</span>`:""}</div>
@@ -168,7 +173,8 @@ async function load(){
   } catch {
     data = await (await fetch("sample.json", {cache:"no-store"})).json();
   }
-  $("sub").textContent = `${data.deals.length} deals from ${data.listings_scanned} listings · updated ${ago(data.generated_at)}`;
+  const below = data.deals.filter(d => (d.discount||0) > 0).length;
+  $("sub").textContent = `${below} below MSRP, ${data.deals.length - below} near it · ${data.listings_scanned} listings checked · updated ${ago(data.generated_at)}`;
   $("banner").innerHTML = data.sample
     ? `<div class="banner"><b>Sample data.</b> These listings are made up to show how the app works. Real deals appear here after the first scan runs.</div>` : "";
   render();

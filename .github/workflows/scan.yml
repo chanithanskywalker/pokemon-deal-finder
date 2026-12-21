@@ -2,8 +2,9 @@ name: Scan for deals
 
 on:
   # Every 5 days (1st, 6th, 11th, ... of the month) at 14:17 UTC.
-  # 4 searches x 3 stores = 12 SerpApi searches per run, about 84 a month,
-  # which leaves room for a manual scan on SerpApi's free 100-search plan.
+  # 4 searches x 3 stores = 12 SerpApi searches per run, plus at most 2 Walmart
+  # seller lookups (saved for 30 days): at most 98 a month on SerpApi's free
+  # 100-search plan. Run manual scans sparingly.
   schedule:
     - cron: "17 14 */5 * *"
   # Adds a "Run workflow" button on the Actions tab.
@@ -45,12 +46,14 @@ jobs:
             -q "pokemon booster box" \
             -q "pokemon booster packs" \
             -r amazon,walmart,target \
+            --min-discount -10 \
+            --seller-cache docs/sellers.json --max-seller-lookups 2 \
             --out-json docs/deals.json --out-log docs/scan-log.json --show-excluded
 
       - name: Save results
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add docs/deals.json docs/scan-log.json
+          git add docs/deals.json docs/scan-log.json docs/sellers.json
           git commit -m "Update deals" || echo "No changes"
           git push

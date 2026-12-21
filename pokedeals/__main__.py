@@ -37,6 +37,9 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--strict-sellers", action="store_true", help="drop listings whose seller rating is unknown")
     c.add_argument("--min-discount", type=float, default=0.0, help="minimum %% below MSRP, e.g. 10 (default 0 = at or below MSRP)")
     c.add_argument("--max-price", type=float, help="maximum total price")
+    c.add_argument("--seller-cache", type=Path, help="JSON file to remember Walmart seller ratings between scans")
+    c.add_argument("--max-seller-lookups", type=int, default=3,
+                   help="Walmart seller ratings to look up per scan, 1 search each (default 3)")
     c.add_argument("--msrp-file", type=Path, help="custom MSRP catalog JSON (default: bundled msrp.json)")
 
     o = p.add_argument_group("output")
@@ -70,9 +73,58 @@ def gather(args, log: dict) -> list[Listing]:
                 log["searches"].append({"store": r, "query": q, "error": str(e)[:300]})
     log["fields_seen"] = {k: sorted(v) for k, v in source.fields_seen.items()}
     log["raw_samples"] = source.samples
+    log["_source"] = source
     if not listings:
         raise RuntimeError("every search failed or returned nothing; not replacing the last results")
     return listings
+
+
+def verify_sellers(listings, catalog, criteria, source, cache_path, limit, log) -> None:
+    """Look up Walmart marketplace sellers' ratings for listings near or below MSRP.
+
+    Each lookup costs one search, so results are saved in `cache_path` and reused for 30 days.
+    """
+    from datetime import datetime, timezone
+
+    cache = json.loads(cache_path.read_text()) if cache_path and cache_path.exists() else {}
+    now = datetime.now(timezone.utc)
+
+    def fresh(sid):
+        c = cache.get(sid)
+        return c if c and (now - datetime.fromisoformat(c["checked"])).days < 30 else None
+
+    candidates = []
+    for l in listings:
+        if l.retailer != "Walmart" or not l.seller_id or l.seller_rating is not None:
+            continue
+        ev = evaluate(l, catalog, criteria)
+        close = ev.discount is not None and ev.discount >= criteria.min_discount
+        if ev.seller_status != "retailer" and close and ev.excluded_reason in (None, "seller/product rating below threshold"):
+            candidates.append((ev.discount, l))
+    candidates.sort(key=lambda t: -t[0])
+
+    lookups = []
+    for _, l in candidates:
+        if fresh(l.seller_id) or source is None or len(lookups) >= limit:
+            continue
+        try:
+            info = source.walmart_seller(l.seller_id)
+        except Exception as e:
+            lookups.append({"seller_id": l.seller_id, "seller": l.seller, "error": str(e)[:200]})
+            continue
+        cache[l.seller_id] = {"name": l.seller, "rating": info["rating"], "reviews": info["reviews"],
+                              "checked": now.isoformat(timespec="seconds")}
+        lookups.append({"seller_id": l.seller_id, **cache[l.seller_id], "raw": info["raw"]})
+
+    # Apply every known rating, including ones saved by earlier scans.
+    for l in listings:
+        c = fresh(l.seller_id) if l.retailer == "Walmart" and l.seller_id else None
+        if c and c.get("rating") is not None:
+            l.seller_rating, l.seller_reviews = c["rating"], c.get("reviews")
+    log["seller_lookups"] = lookups
+    print(f"  seller lookups: {len(lookups)} (candidates {len(candidates)})", file=sys.stderr)
+    if cache_path:
+        cache_path.write_text(json.dumps(cache, indent=1, sort_keys=True), encoding="utf-8")
 
 
 def main(argv=None) -> int:
@@ -93,6 +145,9 @@ def main(argv=None) -> int:
         print(f"error: {e}", file=sys.stderr)
         return 2
     catalog = load_catalog(args.msrp_file)
+    source = log.pop("_source", None)
+    if source is not None or args.seller_cache:
+        verify_sellers(listings, catalog, criteria, source, args.seller_cache, args.max_seller_lookups, log)
     deals, excluded = rank([evaluate(l, catalog, criteria) for l in listings])
 
     print(terminal(deals, excluded, args.show_excluded))
