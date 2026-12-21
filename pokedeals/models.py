@@ -19,6 +19,7 @@ class Listing:
     product_rating: Optional[float] = None  # 0-5
     product_reviews: Optional[int] = None
     in_stock: bool = True
+    brand: str = ""
 
     @property
     def total(self) -> float:

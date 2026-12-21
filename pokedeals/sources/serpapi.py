@@ -69,6 +69,7 @@ def parse_amazon(data: dict) -> list[Listing]:
             seller = seller.get("name")
         out.append(Listing(
             retailer="Amazon",
+            brand=str(it.get("brand") or ""),
             title=html.unescape(it.get("title", "")),
             price=price,
             url=it.get("link_clean") or it.get("link", ""),
@@ -138,6 +139,7 @@ class SerpApiSource:
         self.api_key = api_key or os.environ.get("SERPAPI_KEY", "")
         self.fetch = fetch or _http_fetch
         self.fields_seen: dict[str, set] = {}   # result fields each store returned, for auditing
+        self.samples: dict[str, list] = {}      # a few raw results per store, for auditing
 
     def _get(self, retailer: str, params: dict) -> dict:
         data = self.fetch(params)
@@ -145,6 +147,10 @@ class SerpApiSource:
         for key in ("organic_results", "shopping_results", "inline_shopping_results"):
             for item in data.get(key) or []:
                 seen.update(item.keys())
+                sample = self.samples.setdefault(retailer, [])
+                if len(sample) < 4:
+                    sample.append({k: v for k, v in item.items()
+                                   if "thumbnail" not in k and "token" not in k and k != "source_icon"})
         return data
         if not self.api_key and fetch is None:
             raise RuntimeError("Set SERPAPI_KEY (get one at serpapi.com) or use --demo / --csv.")

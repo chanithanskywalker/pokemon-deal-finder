@@ -139,3 +139,16 @@ def test_accessories_and_counts():
         assert _eval(title=t, price=5).excluded_reason, t
     assert match("Pokemon TCG Booster Bundle (6 Count)", CAT)[2] == 26.94
     assert match("Pokemon Booster Bundle Pack of 6", CAT)[2] == 26.94
+
+
+def test_titles_from_second_scan():
+    # Amazon leaves out "Pokemon"; Walmart drops the é; plurals; em dashes.
+    assert match("TCG: Mega Evolution—Perfect Order Elite Trainer Box", CAT)[0].name == "Elite Trainer Box"
+    assert match("Pokmon TCG: Mega Evolution Delta Reign Booster Bundle", CAT)[0].name.startswith("Booster Bundle")
+    assert match("Pokemon ME6 Mega Evolution Delta Reign Elite Trainer Boxes", CAT)[0].name == "Elite Trainer Box"
+    assert match("Phantasmal Flames Sealed Elite Trainer Box (ETB) - ME02", CAT)[0].name == "Elite Trainer Box"
+    assert match("2026 Pokmon Mega EvolutionDelta Reign Pokmon Center Elite Trainer Box", CAT)[0].name.startswith("Pokemon Center")
+    assert match("Some Brand Booster Box", CAT, brand="Pokémon")[0] is not None
+    # Other card games are never matched.
+    assert match("Magic: The Gathering Play Booster Box", CAT)[0] is None
+    assert match("One Piece TCG Booster Box OP-09", CAT)[0] is None

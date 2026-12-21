@@ -69,6 +69,7 @@ def gather(args, log: dict) -> list[Listing]:
                 print(f"  {r:<8} {q!r}: failed ({e})", file=sys.stderr)
                 log["searches"].append({"store": r, "query": q, "error": str(e)[:300]})
     log["fields_seen"] = {k: sorted(v) for k, v in source.fields_seen.items()}
+    log["raw_samples"] = source.samples
     if not listings:
         raise RuntimeError("every search failed or returned nothing; not replacing the last results")
     return listings

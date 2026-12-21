@@ -58,7 +58,34 @@ class CatalogEntry:
 
 def normalise(text: str) -> str:
     text = html.unescape(text).lower().replace("é", "e").replace("’", "'")
+    text = re.sub(r"\bpok\W?mon\b", "pokemon", text)  # Walmart drops the é: "Pokmon"
+    text = re.sub(r"[—–]", " - ", text)                 # "Evolution—Perfect Order"
     return re.sub(r"\s+", " ", text)
+
+
+OTHER_GAMES = [
+    "magic: the gathering", "magic the gathering", "mtg", "one piece", "lorcana", "yu-gi-oh",
+    "yugioh", "dragon ball", "digimon", "flesh and blood", "star wars unlimited", "weiss schwarz",
+    "union arena", "sorcery", "metazoo", "gundam",
+]
+# Words that only appear on Pokemon TCG products (Amazon titles often leave out "Pokemon").
+POKEMON_ONLY = [
+    "pokemon", "pikachu", "mega evolution", "scarlet & violet", "scarlet and violet",
+    "sword & shield", "sword and shield", "sun & moon", "sun and moon", "pokemon center",
+    "pokeball", "poke ball", "30th celebration",
+    # Product names Pokemon uses and other card games don't.
+    "elite trainer box", "elite trainer boxes", "etb", "booster bundle", "booster bundles",
+    "build & battle",
+]
+
+
+def is_pokemon(title: str, brand: str = "") -> bool:
+    t = normalise(title)
+    if any(_has(t, g) for g in OTHER_GAMES):
+        return False
+    if "pokemon" in normalise(brand or ""):
+        return True
+    return any(_has(t, w) for w in POKEMON_ONLY) or _has(t, "tcg")
 
 
 def load_catalog(path: Optional[Path] = None) -> list[CatalogEntry]:
@@ -125,10 +152,10 @@ def quantity(title: str) -> int:
     return 1
 
 
-def match(title: str, catalog: list[CatalogEntry]) -> tuple[Optional[CatalogEntry], int, Optional[float]]:
+def match(title: str, catalog: list[CatalogEntry], brand: str = "") -> tuple[Optional[CatalogEntry], int, Optional[float]]:
     """Return (entry, quantity, msrp_for_listing) or (None, 1, None)."""
     t = normalise(title)
-    if "pokemon" not in t and "pokémon" not in title.lower():
+    if not is_pokemon(title, brand):
         return None, 1, None
     for entry in catalog:
         if entry.all and not all(_has(t, k) for k in entry.all):

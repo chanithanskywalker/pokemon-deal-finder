@@ -62,7 +62,7 @@ def evaluate(listing: Listing, catalog: list[CatalogEntry], c: Criteria) -> Eval
     if listing.retailer.lower() == "temu":
         ev.flags.append("Temu: high counterfeit risk for TCG products")
 
-    entry, qty, msrp = match(listing.title, catalog)
+    entry, qty, msrp = match(listing.title, catalog, listing.brand)
     if entry:
         ev.product, ev.quantity, ev.msrp = entry.name, qty, msrp
         ev.discount = round(1 - listing.total / msrp, 4) if msrp else None
@@ -80,14 +80,14 @@ def evaluate(listing: Listing, catalog: list[CatalogEntry], c: Criteria) -> Eval
         return ev
     if not listing.in_stock:
         ev.excluded_reason = "out of stock"
+    elif ev.discount is not None and ev.discount < c.min_discount:
+        ev.excluded_reason = "not enough below MSRP"
     elif ev.seller_status == "low":
         ev.excluded_reason = "seller/product rating below threshold"
     elif ev.seller_status == "unverified" and c.strict_sellers:
         ev.excluded_reason = "seller rating unknown (strict mode)"
     elif c.max_price is not None and listing.total > c.max_price:
         ev.excluded_reason = f"over max price ${c.max_price:.2f}"
-    elif ev.discount is not None and ev.discount < c.min_discount:
-        ev.excluded_reason = "not enough below MSRP"
     return ev
 
 
