@@ -1,0 +1,98 @@
+"""Command line: python -m pokedeals [options]"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from .models import Listing
+from .msrp import load_catalog
+from .report import terminal, write_csv, write_html
+from .scoring import Criteria, dedupe, evaluate, rank
+from .sources import RETAILERS, SerpApiSource, demo_listings, load_csv
+
+DEFAULT_QUERIES = [
+    "pokemon elite trainer box",
+    "pokemon booster bundle",
+    "pokemon booster box",
+    "pokemon booster packs",
+]
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="pokedeals", description="Find Pokémon TCG deals below MSRP from highly rated sellers.")
+    src = p.add_argument_group("data source (default: live search through SerpApi, needs SERPAPI_KEY)")
+    src.add_argument("--demo", action="store_true", help="use built-in sample listings, no API key needed")
+    src.add_argument("--csv", metavar="FILE", help="evaluate listings from a CSV file instead of searching")
+    src.add_argument("-q", "--query", action="append", help="search query (repeatable). Default: ETBs, bundles, boxes, packs")
+    src.add_argument("-r", "--retailers", default=",".join(RETAILERS), help="comma list from: " + ",".join(RETAILERS))
+
+    c = p.add_argument_group("filters")
+    c.add_argument("--min-seller-rating", type=float, default=4.5, help="minimum seller rating out of 5 (default 4.5)")
+    c.add_argument("--min-seller-reviews", type=int, default=100, help="minimum seller review count (default 100)")
+    c.add_argument("--min-product-rating", type=float, default=4.5, help="fallback when seller rating is unknown (default 4.5)")
+    c.add_argument("--min-product-reviews", type=int, default=50, help="fallback review count (default 50)")
+    c.add_argument("--strict-sellers", action="store_true", help="drop listings whose seller rating is unknown")
+    c.add_argument("--min-discount", type=float, default=0.0, help="minimum %% below MSRP, e.g. 10 (default 0 = at or below MSRP)")
+    c.add_argument("--max-price", type=float, help="maximum total price")
+    c.add_argument("--msrp-file", type=Path, help="custom MSRP catalog JSON (default: bundled msrp.json)")
+
+    o = p.add_argument_group("output")
+    o.add_argument("--html", type=Path, help="write an HTML report")
+    o.add_argument("--out-csv", type=Path, help="write deals to CSV")
+    o.add_argument("--show-excluded", action="store_true", help="list excluded listings and why")
+    return p
+
+
+def gather(args) -> list[Listing]:
+    if args.demo:
+        return demo_listings()
+    if args.csv:
+        return load_csv(args.csv)
+    source = SerpApiSource()
+    queries = args.query or DEFAULT_QUERIES
+    retailers = [r.strip().lower() for r in args.retailers.split(",") if r.strip()]
+    listings: list[Listing] = []
+    for r in retailers:
+        for q in queries:
+            try:
+                found = source.search(r, q)
+                print(f"  {r:<8} {q!r}: {len(found)} listings", file=sys.stderr)
+                listings.extend(found)
+            except Exception as e:  # keep going if one retailer fails
+                print(f"  {r:<8} {q!r}: failed ({e})", file=sys.stderr)
+    return listings
+
+
+def main(argv=None) -> int:
+    args = build_parser().parse_args(argv)
+    criteria = Criteria(
+        min_seller_rating=args.min_seller_rating,
+        min_seller_reviews=args.min_seller_reviews,
+        min_product_rating=args.min_product_rating,
+        min_product_reviews=args.min_product_reviews,
+        strict_sellers=args.strict_sellers,
+        min_discount=args.min_discount / 100.0,
+        max_price=args.max_price,
+    )
+    try:
+        listings = dedupe(gather(args))
+    except RuntimeError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    catalog = load_catalog(args.msrp_file)
+    deals, excluded = rank([evaluate(l, catalog, criteria) for l in listings])
+
+    print(terminal(deals, excluded, args.show_excluded))
+    meta = f"{len(listings)} listings scanned, {len(deals)} deals"
+    if args.html:
+        write_html(args.html, deals, excluded, meta)
+        print(f"\nHTML report: {args.html}")
+    if args.out_csv:
+        write_csv(args.out_csv, deals)
+        print(f"CSV: {args.out_csv}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

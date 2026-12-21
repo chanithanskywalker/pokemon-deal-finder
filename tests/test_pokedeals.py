@@ -1,0 +1,116 @@
+import csv
+
+from pokedeals.models import Listing
+from pokedeals.msrp import load_catalog, match, pack_count, quantity
+from pokedeals.scoring import Criteria, evaluate, rank
+from pokedeals.sources.csvfile import load_csv
+from pokedeals.sources.serpapi import SerpApiSource, parse_amazon, parse_google_shopping, parse_walmart
+from pokedeals.sources.util import to_rating
+
+CAT = load_catalog()
+
+
+def test_match_products():
+    assert match("Pokemon TCG Prismatic Evolutions Elite Trainer Box", CAT)[0].name == "Elite Trainer Box"
+    assert match("Pokemon Center Exclusive Elite Trainer Box", CAT)[0].name == "Pokemon Center Elite Trainer Box"
+    assert match("Pokémon Booster Display Box", CAT)[0].name.startswith("Booster Box")
+    e, n, msrp = match("Pokemon TCG 10 Booster Packs", CAT)
+    assert e.name == "Booster Pack" and n == 10 and msrp == 44.9
+    assert match("Pokemon Elite Trainer Box Lot of 2", CAT)[1:] == (2, 99.98)
+    assert match("Yu-Gi-Oh Booster Box", CAT)[0] is None
+
+
+def test_counts():
+    assert pack_count("Pokemon three booster packs") == 3
+    assert quantity("2x Pokemon ETB") == 2
+    assert quantity("Pokemon ETB") == 1
+
+
+def test_rating_normalisation():
+    assert to_rating("96%") == 4.8
+    assert to_rating("4.7 out of 5 stars") == 4.7
+    assert to_rating(None) is None
+
+
+def _eval(**kw):
+    base = dict(retailer="Walmart", title="Pokemon Elite Trainer Box", price=40.0)
+    base.update(kw)
+    return evaluate(Listing(**base), CAT, Criteria())
+
+
+def test_seller_vetting():
+    assert _eval(seller="Walmart.com").seller_status == "retailer"
+    assert _eval(seller="Shop", seller_rating=4.9, seller_reviews=500).seller_status == "rated"
+    low = _eval(seller="Shop", seller_rating=3.9, seller_reviews=500)
+    assert low.excluded_reason
+    unv = _eval(seller="Shop", product_rating=4.8, product_reviews=300)
+    assert unv.seller_status == "unverified" and not unv.excluded_reason
+    strict = evaluate(Listing("Walmart", "Pokemon Elite Trainer Box", 40.0, seller="Shop",
+                              product_rating=4.8, product_reviews=300), CAT, Criteria(strict_sellers=True))
+    assert strict.excluded_reason
+
+
+def test_deal_math_and_filters():
+    ev = _eval(seller="Walmart.com", shipping=5.0)  # 45 vs 49.99
+    assert round(ev.discount, 3) == 0.1 and ev.savings == 4.99
+    assert _eval(seller="Walmart.com", price=60).excluded_reason == "not enough below MSRP"
+    assert "repack" in _eval(seller="Walmart.com", title="Pokemon Repack Booster Box").excluded_reason
+    temu = _eval(retailer="Temu", price=10, product_rating=4.9, product_reviews=999)
+    assert any("counterfeit" in f for f in temu.flags) and any("50%" in f for f in temu.flags)
+
+
+def test_rank_orders_by_discount():
+    a = _eval(seller="Walmart.com", price=45)
+    b = _eval(seller="Walmart.com", price=35)
+    deals, _ = rank([a, b])
+    assert deals[0] is b
+
+
+def test_parsers():
+    amazon = {"organic_results": [
+        {"title": "Pokemon ETB", "extracted_price": 42.5, "rating": 4.8, "reviews": 1200, "link": "https://a/1"},
+        {"title": "Pokemon ETB (Used)", "extracted_price": 20},
+        {"title": "No price"},
+    ]}
+    a = parse_amazon(amazon)
+    assert len(a) == 1 and a[0].price == 42.5 and a[0].product_reviews == 1200
+
+    walmart = {"organic_results": [{"title": "Pokemon ETB", "primary_offer": {"offer_price": 44.97},
+                                    "seller_name": "Walmart.com", "rating": 4.7, "reviews": 88,
+                                    "product_page_url": "https://w/1"}]}
+    w = parse_walmart(walmart)
+    assert w[0].seller == "Walmart.com" and w[0].price == 44.97
+
+    gs = {"shopping_results": [
+        {"title": "Pokemon ETB", "source": "Target", "extracted_price": 49.99, "delivery": "Free delivery"},
+        {"title": "Pokemon ETB", "source": "Temu", "price": "$12.00", "delivery": "$2.99 shipping"},
+        {"title": "Pokemon ETB", "source": "eBay", "extracted_price": 30},
+    ]}
+    t = parse_google_shopping(gs, "Target")
+    assert len(t) == 1 and t[0].seller == "Target"
+    tm = parse_google_shopping(gs, "Temu")
+    assert tm[0].price == 12.0 and tm[0].shipping == 2.99
+
+
+def test_source_routes_engines():
+    calls = []
+
+    def fake(params):
+        calls.append(params)
+        return {}
+
+    s = SerpApiSource(api_key="x", fetch=fake)
+    for r in ("amazon", "walmart", "target", "temu"):
+        s.search(r, "pokemon etb")
+    assert [c["engine"] for c in calls] == ["amazon", "walmart", "google_shopping", "google_shopping"]
+    assert calls[2]["q"].endswith("Target") and calls[3]["q"].endswith("Temu")
+
+
+def test_csv(tmp_path):
+    f = tmp_path / "l.csv"
+    with open(f, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["retailer", "title", "price", "seller", "seller_rating"])
+        w.writerow(["Target", "Pokemon Booster Bundle", "$21.99", "Target", ""])
+    rows = load_csv(f)
+    assert rows[0].price == 21.99 and rows[0].seller_rating is None

@@ -1,0 +1,14 @@
+{
+  "_note": "US MSRPs for sealed Pokemon TCG products. Values are typical list prices and change over time: check them and edit freely. Entries are matched top to bottom, so put specific products before generic ones. 'all' = every keyword must appear in the title; 'any' = at least one must. 'per_pack' entries multiply the price by the number of packs found in the title.",
+  "products": [
+    {"name": "Pokemon Center Elite Trainer Box", "msrp": 59.99, "all": ["pokemon center"], "any": ["elite trainer box", "etb"]},
+    {"name": "Elite Trainer Box",               "msrp": 49.99, "any": ["elite trainer box", "etb"]},
+    {"name": "Booster Box (36 packs)",          "msrp": 161.64, "any": ["booster box", "booster display", "36 booster packs", "36 packs", "36-pack", "36 pack"]},
+    {"name": "Booster Bundle (6 packs)",        "msrp": 26.94, "any": ["booster bundle"]},
+    {"name": "Ultra-Premium Collection",        "msrp": 119.99, "any": ["ultra premium collection", "ultra-premium collection"]},
+    {"name": "Build & Battle Box",              "msrp": 21.99, "any": ["build & battle box", "build and battle box", "build & battle"]},
+    {"name": "Mini Tin",                        "msrp": 9.99, "any": ["mini tin"]},
+    {"name": "3-Pack Blister",                  "msrp": 14.99, "any": ["3-pack blister", "3 pack blister", "three booster packs", "3 booster packs"]},
+    {"name": "Booster Pack",                    "msrp": 4.49, "per_pack": true, "any": ["booster pack", "sleeved booster", "booster packs"]}
+  ]
+}
