@@ -37,7 +37,7 @@ All four stores block automated scraping (CAPTCHAs and bot detection), so a home
 | Target  | SerpApi `google_shopping`, filtered to store Target | Target is the merchant |
 | Temu    | SerpApi `google_shopping`, filtered to store Temu   | Marketplace seller; usually unrated |
 
-Each store × query is one search. The default 4 queries × 4 stores = **16 searches per run**. Use `-q` and `-r` to narrow it:
+Each store × query is one search. The default 4 queries × 4 stores = **16 searches per run**. The scheduled scan skips Temu (Google Shopping returned no Temu listings in testing) and searches 4 queries at the other 3 stores: 12 searches. Use `-q` and `-r` to narrow it:
 
 ```bash
 python3 -m pokedeals -q "pokemon prismatic evolutions elite trainer box" -r amazon,walmart,target

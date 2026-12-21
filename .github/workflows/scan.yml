@@ -2,7 +2,7 @@ name: Scan for deals
 
 on:
   # Every 5 days (1st, 6th, 11th, ... of the month) at 14:17 UTC.
-  # 3 searches x 4 stores = 12 SerpApi searches per run, about 84 a month,
+  # 4 searches x 3 stores = 12 SerpApi searches per run, about 84 a month,
   # which leaves room for a manual scan on SerpApi's free 100-search plan.
   schedule:
     - cron: "17 14 */5 * *"
@@ -43,6 +43,8 @@ jobs:
             -q "pokemon elite trainer box" \
             -q "pokemon booster bundle" \
             -q "pokemon booster box" \
+            -q "pokemon booster packs" \
+            -r amazon,walmart,target \
             --out-json docs/deals.json --out-log docs/scan-log.json --show-excluded
 
       - name: Save results

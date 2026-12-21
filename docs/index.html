@@ -77,15 +77,15 @@ details p{margin-top:8px}
 
 <details>
   <summary>How this works</summary>
-  <p>Every 5 days GitHub runs the scanner, which searches Amazon, Walmart, Target and Temu for sealed Pokémon TCG products and saves the results here.</p>
+  <p>Every 5 days GitHub runs the scanner, which searches Amazon, Walmart and Target for sealed Pokémon TCG products and saves the results here.</p>
   <p><b>Seller:</b> “Sold by store” means Amazon or Walmart sells it itself. “Top-rated seller” means a third-party seller rated 4.5/5 or higher. “Seller unrated” means the store didn't publish a seller rating, so it passed on its product reviews instead.</p>
-  <p><b>Discount</b> compares price plus shipping to MSRP. Repacks, “mystery” boxes, fakes, used items and Japanese or Chinese products (different sizes and prices) are removed. Deals more than 50% off, and everything from Temu, get a warning: fakes are common there.</p>
+  <p><b>Discount</b> compares price plus shipping to MSRP. Repacks, “mystery” boxes, fakes, used items and Japanese or Chinese products (different sizes and prices) are removed. Deals more than 50% off are dropped: they are almost always accessories or fakes.</p>
   <p>Always check the listing before you buy.</p>
 </details>
 
 <script>
 const REPO = "chanithanskywalker/pokemon-deal-finder";
-const STORES = ["All","Amazon","Walmart","Target","Temu"];
+const STORES = ["All","Amazon","Walmart","Target"];
 const OFFS = [["Any",-1],["10%+",.10],["20%+",.20],["30%+",.30]];
 const SELLERS = [["Trusted only","trusted"],["Include unrated","any"]];
 const SORTS = [["Best deal","deal"],["Lowest price","price"],["Biggest $ saved","save"]];
